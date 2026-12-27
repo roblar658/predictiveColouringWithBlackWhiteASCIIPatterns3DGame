@@ -8,6 +8,7 @@ Et rent Python 3-prosjekt (kun standardbiblioteket + `tkinter`) som rendrer en *
 ## Bilder
 
 <img width="959" height="565" alt="image" src="https://github.com/user-attachments/assets/411afb2b-3610-433f-9476-da1915b741cf" />
+<img width="954" height="551" alt="image" src="https://github.com/user-attachments/assets/b100000b-76e4-43bc-9305-039bbbafe4ee" />
 
 ## Statisk fargemanipulasjon i svart-hvitt
 
