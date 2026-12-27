@@ -5,6 +5,10 @@ Et rent Python 3-prosjekt (kun standardbiblioteket + `tkinter`) som rendrer en *
 * **Kun mørk modus (`#000000` bakgrunn, `#ffffff` ASCII-tegn):** Ingen RGB-farger brukes noe sted i programmet.
 * **Helt uten blinking:** All flimring/tidsmodulering er fjernet. Bildet står helt rolig (kun radene rundt figuren oppdateres når du beveger deg), og fargetoner/materialpreg styres utelukkende statisk gjennom **avstand mellom tegn**, **radforskyvning/radtetthet**, **type ASCII-tegn** og **kontrastkurve**.
 
+## Bilder
+
+<img width="959" height="565" alt="image" src="https://github.com/user-attachments/assets/411afb2b-3610-433f-9476-da1915b741cf" />
+
 ## Statisk fargemanipulasjon i svart-hvitt
 
 Hver piksel i 3D-stranden lagrer lysstyrke, 3D-dybde (Z-buffer) og **materialtype** (`Himmel`, `Hav`, `Sand`, `Palmeblader`, `Stammer/Tre`, `Figur`):
