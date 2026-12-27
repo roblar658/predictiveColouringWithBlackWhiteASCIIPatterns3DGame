@@ -5,11 +5,18 @@ Et rent Python 3-prosjekt (kun standardbiblioteket + `tkinter`) som rendrer en *
 * **Kun mørk modus (`#000000` bakgrunn, `#ffffff` ASCII-tegn):** Ingen RGB-farger brukes noe sted i programmet.
 * **Helt uten blinking:** All flimring/tidsmodulering er fjernet. Bildet står helt rolig (kun radene rundt figuren oppdateres når du beveger deg), og fargetoner/materialpreg styres utelukkende statisk gjennom **avstand mellom tegn**, **radforskyvning/radtetthet**, **type ASCII-tegn** og **kontrastkurve**.
 
-## Bilder
+## Bilder (med GDI kalibrering)
+
+<img width="896" height="550" alt="image" src="https://github.com/user-attachments/assets/6b517ea2-152b-4738-864c-8b0109606e75" />
+<img width="915" height="548" alt="image" src="https://github.com/user-attachments/assets/6fe24cd1-68a9-4b8a-9e93-a1fdd9a41574" />
+
+
+## Bilder (uten GDI kalibrering, opp mot ascii mønstre)
 
 <img width="959" height="565" alt="image" src="https://github.com/user-attachments/assets/411afb2b-3610-433f-9476-da1915b741cf" />
 
 <img width="958" height="545" alt="image" src="https://github.com/user-attachments/assets/3f7dbd05-373e-4978-8fbe-fed0f4e4dec9" />
+
 
 ## Statisk fargemanipulasjon i svart-hvitt
 
