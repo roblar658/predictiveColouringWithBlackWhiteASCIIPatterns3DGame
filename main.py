@@ -25,12 +25,14 @@ def main():
     font_px = max(2, min(16, _get_arg(args, "--font-size", 3, int)))
     use_cache = "--no-cache" not in args
     use_mp = "--single-thread" not in args
+    start_micro = "--micro" in args or "--micro-color" in args
 
     app = AsciiBeachDarkApp(
         rows=rows,
         font_px=font_px,
         use_cache=use_cache,
         use_multiprocessing=use_mp,
+        start_micro=start_micro,
     )
     app.run()
 

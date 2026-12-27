@@ -71,7 +71,7 @@ def render_row_band(args):
 class BeachFrameBuffer:
     """Lagrer 3D luminans, material-ID, Z-buffer og ferdigpakket spacing-buffer for lynrask translate()."""
 
-    def __init__(self, rows, cols, img_aspect, zone_idx, cam, lum_bytes, mat_bytes, z_array):
+    def __init__(self, rows, cols, img_aspect, zone_idx, cam, lum_bytes, mat_bytes, z_array, is_preview=False):
         self.rows = rows
         self.cols = cols
         self.img_aspect = img_aspect
@@ -80,6 +80,7 @@ class BeachFrameBuffer:
         self.lum = lum_bytes
         self.mat = mat_bytes
         self.zbuf = z_array
+        self.is_preview = is_preview
         self.packed_spaced = None
         self.packed_spacing_version = -1
 
@@ -88,6 +89,44 @@ class BeachFrameBuffer:
             self.packed_spaced = palette.pack_spaced_buffer(self.lum, self.mat, self.rows, self.cols)
             self.packed_spacing_version = palette.spacing_version
         return self.packed_spaced
+
+
+def upscale_framebuffer(fb, new_rows, new_cols):
+    """Lynrask oppskalering av en ferdig 3D-buffer til (new_rows, new_cols) for oeyeblikkelig forhaandsvisning."""
+    src_rows = fb.rows
+    src_cols = fb.cols
+    src_lum = fb.lum
+    src_mat = fb.mat
+    src_z = fb.zbuf
+
+    n = new_rows * new_cols
+    dst_lum = bytearray(n)
+    dst_mat = bytearray(n)
+    dst_z = array("f", [0.0]) * n
+
+    col_map = [min(src_cols - 1, (c * src_cols) // new_cols) for c in range(new_cols)]
+    dst = 0
+    for r in range(new_rows):
+        sr = min(src_rows - 1, (r * src_rows) // new_rows)
+        s_off = sr * src_cols
+        for sc in col_map:
+            idx = s_off + sc
+            dst_lum[dst] = src_lum[idx]
+            dst_mat[dst] = src_mat[idx]
+            dst_z[dst] = src_z[idx]
+            dst += 1
+
+    return BeachFrameBuffer(
+        new_rows,
+        new_cols,
+        fb.img_aspect,
+        fb.zone_idx,
+        fb.cam,
+        dst_lum,
+        dst_mat,
+        dst_z,
+        is_preview=True,
+    )
 
 
 def _cache_path(cache_dir, rows, cols, img_aspect, zone_idx):

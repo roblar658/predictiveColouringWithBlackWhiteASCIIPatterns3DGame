@@ -142,6 +142,7 @@ def composite_player_into_frame(
     world_z,
     frame_bytes,
     palette,
+    phase_luts=None,
 ):
     """Skriver 3D-figuren, sandstov og bakkeskygge rett inn i frame_bytes (lengde (cols+1)*rows).
 
@@ -221,11 +222,18 @@ def composite_player_into_frame(
 
     # Spillerens statiske tegnavstand- og tegntype-tabell (moerk modus, null blinking)
     p_style = palette.styles[MAT_PLAYER]
-    p_sp = p_style.spacing
-    p_st = p_style.stagger
-    p_rs = p_style.row_skip
-    p_ph = p_style.col_phase
-    lut = palette.get_lut()
+    if phase_luts is not None:
+        p_sp = p_style.micro_spacing
+        p_st = p_style.micro_stagger
+        p_rs = p_style.micro_row_skip
+        p_ph = p_style.micro_col_phase
+        lut = None
+    else:
+        p_sp = p_style.spacing
+        p_st = p_style.stagger
+        p_rs = p_style.row_skip
+        p_ph = p_style.col_phase
+        lut = palette.get_lut()
     p_base = MAT_PLAYER << 5
 
     for r in range(r_min, r_max + 1):
@@ -369,10 +377,18 @@ def composite_player_into_frame(
                         frame_bytes[dst_row + c] = 32
                     else:
                         q = int(hit_lum * 31.0 + 0.5)
-                        frame_bytes[dst_row + c] = lut[p_base | (31 if q > 31 else (0 if q < 0 else q))]
+                        code = p_base | (31 if q > 31 else (0 if q < 0 else q))
+                        if phase_luts is not None:
+                            frame_bytes[dst_row + c] = phase_luts[(dst_row + c) & 3][code]
+                        else:
+                            frame_bytes[dst_row + c] = lut[code]
                 else:
                     # Sandsky / bakkeskygge bruker sand-materialets LUT
                     q = int(hit_lum * 31.0 + 0.5)
-                    frame_bytes[dst_row + c] = lut[(2 << 5) | (31 if q > 31 else (0 if q < 0 else q))]
+                    code = (2 << 5) | (31 if q > 31 else (0 if q < 0 else q))
+                    if phase_luts is not None:
+                        frame_bytes[dst_row + c] = phase_luts[(dst_row + c) & 3][code]
+                    else:
+                        frame_bytes[dst_row + c] = lut[code]
 
     return r_min, r_max

@@ -93,11 +93,29 @@ NEWLINE_CODE = 255
 class MaterialStyle:
     """Statisk konfigurasjon av maalfarge, tegnavstand og tegntype for ett 3D-materiale."""
 
-    __slots__ = ("mat_id", "color_idx", "spacing", "stagger", "row_skip", "col_phase", "glyph_idx")
+    __slots__ = (
+        "mat_id",
+        "color_idx",
+        "spacing",
+        "stagger",
+        "row_skip",
+        "col_phase",
+        "glyph_idx",
+        "micro_spacing",
+        "micro_stagger",
+        "micro_row_skip",
+        "micro_col_phase",
+        "micro_style_idx",
+    )
 
     def __init__(self, mat_id, color_idx):
         self.mat_id = mat_id
         self.col_phase = 0
+        self.micro_spacing = 1
+        self.micro_stagger = 0
+        self.micro_row_skip = 1
+        self.micro_col_phase = 0
+        self.micro_style_idx = 0
         self.apply_color_preset(color_idx)
 
     def apply_color_preset(self, color_idx):
@@ -109,21 +127,38 @@ class MaterialStyle:
         self.glyph_idx = def_gl
         self.col_phase = 0
 
+    def reset_micro_defaults(self):
+        self.micro_spacing = 1
+        self.micro_stagger = 0
+        self.micro_row_skip = 1
+        self.micro_col_phase = 0
+        self.micro_style_idx = 0
+
 
 class StaticDarkPalette:
-    """Bygger en enkelt statisk 256-bytes C-translate-tabell for moerk modus uten blinking."""
+    """Bygger statiske 256-bytes C-translate-tabeller for normal modus og Mikro-Farge 2px modus."""
 
     def __init__(self):
         self.styles = [
             MaterialStyle(m, DEFAULT_MATERIAL_COLORS[m])
             for m in range(6)
         ]
-        self.tone_strength = 0.70  # Styrke paa maalfargens kontrast-/lysstyrkepreg (0.0..1.0)
-        self.v_spacing_px = 0      # Vertikal linjeavstand i piksler (0..4)
+        self.micro_mode = False
+        self.tone_strength = 0.70        # Styrke paa kontrast-/lysstyrkepreg i normal modus (0.0..1.0)
+        self.micro_tone_strength = 1.00  # Fargemetning i Mikro-Farge 2px modus (0.0 = S/H .. 1.0 = maks farge)
+        self.v_spacing_px = 0            # Vertikal linjeavstand i piksler (0..4)
+        self.micro_style_count = 5       # Antall sekvensstrategier i Mikro-Farge modus
         self.version = 1
         self.spacing_version = 1
         self._lut = bytes([32] * 256)
         self.rebuild_lut()
+
+    def set_micro_mode(self, enabled):
+        enabled = bool(enabled)
+        if self.micro_mode != enabled:
+            self.micro_mode = enabled
+            self.spacing_version += 1
+            self.version += 1
 
     def set_material_color(self, mat_id, color_idx):
         self.styles[mat_id].apply_color_preset(color_idx)
@@ -139,49 +174,76 @@ class StaticDarkPalette:
     def reset_beach_defaults(self):
         for m in range(6):
             self.styles[m].apply_color_preset(DEFAULT_MATERIAL_COLORS[m])
+            self.styles[m].reset_micro_defaults()
         self.tone_strength = 0.70
+        self.micro_tone_strength = 1.00
         self.v_spacing_px = 0
         self.spacing_version += 1
         self.rebuild_lut()
 
     def adjust_spacing(self, mat_id, delta):
         targets = self.styles if mat_id is None else (self.styles[mat_id],)
-        for st in targets:
-            st.spacing = max(1, min(6, st.spacing + delta))
+        if self.micro_mode:
+            for st in targets:
+                st.micro_spacing = max(1, min(6, st.micro_spacing + delta))
+        else:
+            for st in targets:
+                st.spacing = max(1, min(6, st.spacing + delta))
         self.spacing_version += 1
         self.rebuild_lut()
 
     def adjust_col_phase(self, mat_id, delta):
         targets = self.styles if mat_id is None else (self.styles[mat_id],)
-        for st in targets:
-            st.col_phase = (st.col_phase + delta) % max(1, st.spacing)
+        if self.micro_mode:
+            for st in targets:
+                st.micro_col_phase = (st.micro_col_phase + delta) % 4
+        else:
+            for st in targets:
+                st.col_phase = (st.col_phase + delta) % max(1, st.spacing)
         self.spacing_version += 1
         self.rebuild_lut()
 
     def toggle_stagger(self, mat_id):
         targets = self.styles if mat_id is None else (self.styles[mat_id],)
-        for st in targets:
-            st.stagger = 1 - st.stagger
+        if self.micro_mode:
+            for st in targets:
+                st.micro_stagger = 1 - st.micro_stagger
+        else:
+            for st in targets:
+                st.stagger = 1 - st.stagger
         self.spacing_version += 1
         self.rebuild_lut()
 
     def toggle_row_skip(self, mat_id):
         targets = self.styles if mat_id is None else (self.styles[mat_id],)
-        for st in targets:
-            st.row_skip = 2 if st.row_skip == 1 else 1
+        if self.micro_mode:
+            for st in targets:
+                st.micro_row_skip = 2 if st.micro_row_skip == 1 else 1
+        else:
+            for st in targets:
+                st.row_skip = 2 if st.row_skip == 1 else 1
         self.spacing_version += 1
         self.rebuild_lut()
 
     def cycle_glyph(self, mat_id, delta):
-        n = len(GLYPH_FAMILIES)
         targets = self.styles if mat_id is None else (self.styles[mat_id],)
-        for st in targets:
-            st.glyph_idx = (st.glyph_idx + delta) % n
+        if self.micro_mode:
+            n = max(1, self.micro_style_count)
+            for st in targets:
+                st.micro_style_idx = (st.micro_style_idx + delta) % n
+        else:
+            n = len(GLYPH_FAMILIES)
+            for st in targets:
+                st.glyph_idx = (st.glyph_idx + delta) % n
         self.rebuild_lut()
 
     def adjust_strength(self, delta):
-        self.tone_strength = max(0.0, min(1.0, round(self.tone_strength + delta, 2)))
-        self.rebuild_lut()
+        if self.micro_mode:
+            self.micro_tone_strength = max(0.0, min(1.0, round(self.micro_tone_strength + delta, 2)))
+            self.version += 1
+        else:
+            self.tone_strength = max(0.0, min(1.0, round(self.tone_strength + delta, 2)))
+            self.rebuild_lut()
 
     def rebuild_lut(self):
         """Bygger statisk 256-bytes LUT (0 = sort bakgrunn ' ', 31 = lysest hvitt tegn)."""
@@ -216,13 +278,30 @@ class StaticDarkPalette:
     def pack_spaced_buffer(self, lum_bytes, mat_bytes, rows, cols):
         """Pakker lysstyrke + material + tegnavstand (horisontal spalte, fase, forskyvning og radskifte)."""
         out = bytearray((cols + 1) * rows)
-        spacings = [st.spacing for st in self.styles]
-        staggers = [st.stagger for st in self.styles]
-        row_skips = [st.row_skip for st in self.styles]
-        col_phases = [st.col_phase for st in self.styles]
+        if self.micro_mode:
+            spacings = [st.micro_spacing for st in self.styles]
+            staggers = [st.micro_stagger for st in self.styles]
+            row_skips = [st.micro_row_skip for st in self.styles]
+            col_phases = [st.micro_col_phase for st in self.styles]
+        else:
+            spacings = [st.spacing for st in self.styles]
+            staggers = [st.stagger for st in self.styles]
+            row_skips = [st.row_skip for st in self.styles]
+            col_phases = [st.col_phase for st in self.styles]
 
+        dense_all = all(sp == 1 for sp in spacings) and all(rs == 1 for rs in row_skips)
         dst = 0
         src = 0
+        if dense_all:
+            for _r in range(rows):
+                for _c in range(cols):
+                    out[dst] = (mat_bytes[src] << 5) | (lum_bytes[src] >> 3)
+                    src += 1
+                    dst += 1
+                out[dst] = NEWLINE_CODE
+                dst += 1
+            return bytes(out)
+
         for r in range(rows):
             r_par = r & 1
             for c in range(cols):
